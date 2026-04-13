@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BGCB PnL Analyzer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#06080d;--card:#0c1017;--card2:#10151d;--b:#161d2a;--b2:#1e2738;--t1:#e2e6ed;--t2:#7a8395;--t3:#4a5268;--ac:#a78bfa;--acd:rgba(167,139,250,.12);--g:#22c55e;--r:#ef4444;--fd:'Outfit',sans-serif;--fm:'DM Mono',monospace}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px}
+body{background:var(--bg);color:var(--t1);font-family:var(--fd);min-height:100vh}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--b2);border-radius:4px}
+
+#landing{min-height:100vh;display:flex;align-items:center;justify-content:center;position:relative}
+#landing::before{content:'';position:absolute;width:600px;height:600px;background:radial-gradient(circle,rgba(167,139,250,.06) 0%,transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+.li{text-align:center;position:relative;z-index:1}
+.logo{font-size:52px;color:var(--ac);margin-bottom:16px;filter:drop-shadow(0 0 30px rgba(167,139,250,.25));animation:pulse 3s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.8;transform:scale(1.05)}}
+.lt{font-size:2rem;font-weight:300;letter-spacing:6px;text-transform:uppercase;margin-bottom:8px}
+.ls{font-size:.85rem;color:var(--t3);letter-spacing:2px;margin-bottom:48px}
+.uz{border:1px dashed var(--b2);border-radius:16px;padding:56px 48px;cursor:pointer;transition:all .4s;background:rgba(255,255,255,.01);max-width:440px;margin:0 auto}
+.uz:hover,.uz.dg{border-color:var(--ac);background:var(--acd);transform:translateY(-2px)}
+.ui{font-size:28px;color:var(--ac);margin-bottom:14px}.ut{font-size:.95rem;color:var(--t2);margin-bottom:6px}.uh{font-size:.75rem;color:var(--t3)}
+#fi{display:none}
+
+#app{display:none}#app.on{display:block;animation:fadeIn .5s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+
+.hd{display:flex;justify-content:space-between;align-items:center;padding:10px 28px;border-bottom:1px solid var(--b);background:rgba(6,8,13,.92);backdrop-filter:blur(12px);position:sticky;top:0;z-index:100;flex-wrap:wrap;gap:8px}
+.hl{display:flex;align-items:center;gap:14px}.hlogo{color:var(--ac);font-size:18px}
+.ht{font-size:.8rem;font-weight:600;letter-spacing:3px;text-transform:uppercase}
+.hr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.be{padding:5px 14px;border:1px solid rgba(34,197,94,.35);border-radius:4px;background:rgba(34,197,94,.08);color:var(--g);cursor:pointer;font-family:var(--fm);font-size:.72rem}.be:hover{background:rgba(34,197,94,.18)}
+.br{padding:5px 10px;border:1px solid var(--b2);border-radius:4px;background:transparent;color:var(--t3);cursor:pointer;font-family:var(--fm);font-size:.72rem}.br:hover{color:var(--r);border-color:var(--r)}
+
+.ct{padding:24px 28px;max-width:1500px;margin:0 auto}
+
+/* KPI */
+.kpi-row{display:flex;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+.kpi{background:var(--card);border:1px solid var(--b);border-radius:10px;padding:16px 22px;min-width:160px}
+.kpi:hover{border-color:var(--b2)}
+.kpi-label{font-family:var(--fm);font-size:.6rem;color:var(--t3);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px}
+.kpi-val{font-size:1.3rem;font-weight:600}
+.kpi-sub{font-family:var(--fm);font-size:.66rem;color:var(--t3);margin-top:3px}
+.pos{color:var(--g)}.neg{color:var(--r)}.neu{color:var(--t1)}
+
+/* Date picker panel */
+.dp{background:var(--card);border:1px solid var(--b);border-radius:10px;padding:18px 22px;margin-bottom:20px}
+.dp:hover{border-color:var(--b2)}
+.dp-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.dp-title{font-family:var(--fm);font-size:.72rem;color:var(--t2);text-transform:uppercase;letter-spacing:1.5px}
+.dp-shortcuts{display:flex;gap:4px;flex-wrap:wrap}
+.dp-btn{padding:4px 12px;border:1px solid var(--b2);border-radius:4px;background:transparent;color:var(--t3);cursor:pointer;font-family:var(--fm);font-size:.65rem;transition:all .2s}
+.dp-btn:hover{color:var(--ac);border-color:var(--ac)}
+.dp-btn.on{background:var(--acd);color:var(--ac);border-color:rgba(167,139,250,.3)}
+.dp-months{display:flex;flex-direction:column;gap:10px;max-height:280px;overflow-y:auto;padding-right:8px}
+.dp-month{display:flex;align-items:flex-start;gap:10px}
+.dp-mlabel{font-family:var(--fm);font-size:.68rem;color:var(--t3);min-width:70px;padding-top:3px;cursor:pointer;user-select:none;transition:color .2s}
+.dp-mlabel:hover{color:var(--ac)}
+.dp-days{display:flex;flex-wrap:wrap;gap:3px}
+.dp-day{padding:3px 7px;border:1px solid var(--b2);border-radius:3px;background:transparent;color:var(--t3);cursor:pointer;font-family:var(--fm);font-size:.62rem;transition:all .15s;user-select:none;line-height:1.2}
+.dp-day:hover{border-color:var(--ac);color:var(--t2)}
+.dp-day.on{background:var(--acd);color:var(--ac);border-color:rgba(167,139,250,.35)}
+.dp-day .dw{display:block;font-size:.5rem;color:var(--t3);text-align:center}
+.dp-day.on .dw{color:rgba(167,139,250,.6)}
+
+/* Tabs */
+.tabs{display:flex;gap:0;margin-bottom:24px;border-bottom:1px solid var(--b)}
+.tab{padding:10px 24px;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--t3);cursor:pointer;font-family:var(--fd);font-size:.82rem;transition:all .25s}
+.tab:hover{color:var(--t2)}.tab.on{color:var(--ac);border-bottom-color:var(--ac);font-weight:500}
+.panel{display:none}.panel.on{display:block;animation:fadeIn .35s ease}
+
+.cd{background:var(--card);border:1px solid var(--b);border-radius:10px;padding:22px;margin-bottom:16px}.cd:hover{border-color:var(--b2)}
+.cdt{font-size:.78rem;color:var(--t2);font-weight:400;margin-bottom:18px}
+.cw{position:relative;width:100%}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:960px){.g2{grid-template-columns:1fr}}
+
+table.t{width:100%;border-collapse:collapse;font-size:.78rem}
+.t th{text-align:left;padding:9px 14px;border-bottom:2px solid var(--b2);color:var(--t3);font-family:var(--fm);font-weight:400;font-size:.68rem;text-transform:uppercase;letter-spacing:1px}
+.t th.r{text-align:right}.t td{padding:8px 14px;border-bottom:1px solid var(--b);color:var(--t2)}
+.t td.r{text-align:right;font-family:var(--fm);font-size:.75rem}.t tr:hover td{background:var(--card2)}
+.t .ttr td{border-top:2px solid var(--b2);font-weight:600;color:var(--t1)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:8px;vertical-align:middle}
+
+.sc{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.sc label{font-family:var(--fm);font-size:.7rem;color:var(--t3);text-transform:uppercase;letter-spacing:1px}
+.ss{padding:6px 12px;border:1px solid var(--b2);border-radius:6px;background:var(--card);color:var(--t1);font-family:var(--fm);font-size:.75rem;cursor:pointer;min-width:200px}
+
+.lo{position:fixed;inset:0;background:rgba(6,8,13,.85);display:none;align-items:center;justify-content:center;z-index:999;color:var(--ac);letter-spacing:2px}
+.lo.on{display:flex}
+.sp{width:36px;height:36px;border:2px solid var(--b2);border-top-color:var(--ac);border-radius:50%;animation:spin .8s linear infinite;margin-right:16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<div class="lo" id="lo"><div class="sp"></div><span>Chargement...</span></div>
+
+<div id="landing">
+  <div class="li">
+    <div class="logo">◈</div>
+    <h1 class="lt">BG Convertibles</h1>
+    <p class="ls">Analyse de performance</p>
+    <div class="uz" id="uz">
+      <input type="file" id="fi" accept=".xlsx,.xls">
+      <div class="ui">↑</div>
+      <div class="ut">Glissez votre fichier PnL ici</div>
+      <div class="uh">.xlsx — feuille BGCB</div>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <header class="hd">
+    <div class="hl"><span class="hlogo">◈</span><span class="ht">BG Convertibles</span></div>
+    <div class="hr">
+      <button class="be" onclick="doExport()">⤓ Excel</button>
+      <button class="br" onclick="doReset()">✕</button>
+    </div>
+  </header>
+  <div class="ct">
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-label">Selected PnL</div><div class="kpi-val" id="kPnl"></div><div class="kpi-sub" id="kDays"></div></div>
+      <div class="kpi"><div class="kpi-label">AuM (last date)</div><div class="kpi-val neu" id="kAum"></div><div class="kpi-sub" id="kPos"></div></div>
+    </div>
+
+    <!-- Date picker -->
+    <div class="dp">
+      <div class="dp-header">
+        <div class="dp-title">Sélection des dates</div>
+        <div class="dp-shortcuts">
+          <button class="dp-btn" onclick="shortcut('none')">Aucune</button>
+          <button class="dp-btn" onclick="shortcut('last')">Dernier jour</button>
+          <button class="dp-btn" onclick="shortcut('wtd')">WTD</button>
+          <button class="dp-btn" onclick="shortcut('mtd')">MTD</button>
+          <button class="dp-btn" onclick="shortcut('ytd')">YTD</button>
+          <button class="dp-btn" onclick="shortcut('all')">Tout</button>
+        </div>
+      </div>
+      <div class="dp-months" id="dpMonths"></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab on" data-tab="strat">Stratégies</button>
+      <button class="tab" data-tab="pf">Portfolios</button>
+    </div>
+
+    <div class="panel on" id="p-strat">
+      <div class="g2">
+        <div class="cd"><div class="cdt">Contribution par Stratégie (bps)</div><div class="cw"><canvas id="cST" height="320"></canvas></div></div>
+        <div class="cd" id="tST"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="p-pf">
+      <div class="cd">
+        <div class="sc">
+          <label>Stratégie :</label>
+          <select class="ss" id="sDrill">
+            <option value="__ALL__">— Toutes —</option>
+          </select>
+        </div>
+        <div class="cw"><canvas id="cPF" height="400"></canvas></div>
+      </div>
+      <div class="cd" id="tPF"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const D1904=1462;
+let ROWS=null,SEL=new Set(),SS='__ALL__',CH={},ALL_DATES=[];
+
+function $(id){return document.getElementById(id);}
+function fD(d){const dt=new Date(d+'T00:00:00Z'),dy=String(dt.getUTCDate()).padStart(2,'0'),m=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];return`${dy} ${m[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`;}
+function fDshort(d){const dt=new Date(d+'T00:00:00Z');return String(dt.getUTCDate()).padStart(2,'0');}
+function fDow(d){const dt=new Date(d+'T00:00:00Z');return['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'][dt.getUTCDay()];}
+function fMlabel(mk){const[y,m]=mk.split('-');const ms=['Janv','Févr','Mars','Avr','Mai','Juin','Juil','Août','Sept','Oct','Nov','Déc'];return`${ms[+m-1]} ${y}`;}
+function fB(v){return v==null?'':`${v>=0?'+':''}${v.toFixed(2)} bps`;}
+function fE(v){return v==null?'':`${v>=0?'+':''}${Math.round(v).toLocaleString('fr-FR')} €`;}
+function dC(n){if(CH[n]){CH[n].destroy();CH[n]=null;}}
+
+function exDt(v,is1904){
+  if(typeof v==='number'){const sr=is1904?v+D1904:v,ms=Math.round((sr-25569)*864e5),d=new Date(ms);return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));}
+  if(v instanceof Date)return new Date(Date.UTC(v.getFullYear(),v.getMonth(),v.getDate()));
+  return null;
+}
+function mkDK(d){return`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;}
+
+// Strategy colors
+const ST_PAL=['#a78bfa','#38bdf8','#22c55e','#fb923c','#f472b6','#fbbf24','#ef4444','#2dd4bf','#818cf8','#34d399','#f87171','#c084fc','#60a5fa'];
+let stI=0;const ST_C={};
+function stCol(n){if(!ST_C[n])ST_C[n]=ST_PAL[stI++%ST_PAL.length];return ST_C[n];}
+
+// ═══════════════════
+//  PARSE
+// ═══════════════════
+function parse(wb){
+  const ws=wb.Sheets['BGCB'];
+  if(!ws){alert('Feuille "BGCB" introuvable.');return null;}
+  const is1904=!!(wb.Workbook&&wb.Workbook.WBProps&&wb.Workbook.WBProps.date1904);
+  console.log('[BGCB] date1904:',is1904);
+  const raw=XLSX.utils.sheet_to_json(ws,{header:1,defval:null});
+  const hi=raw.findIndex(r=>r&&r[1]==='Strategy'&&r[2]==='Book');
+  if(hi<0){alert('En-têtes introuvables.');return null;}
+  const rows=[];const seen=new Set();
+  for(let i=hi+1;i<raw.length;i++){
+    const r=raw[i];if(!r||!r[1]||r[4]==null)continue;
+    const st=String(r[1]);if(st==='Strategy'||st.includes('nav to nav'))continue;
+    const d=exDt(r[4],is1904);if(!d||isNaN(d.getTime()))continue;
+    const dk=mkDK(d);const bid=r[3]||'';const key=bid+'|'+dk;
+    if(seen.has(key))continue;seen.add(key);
+    rows.push({strategy:st,book:r[2]||'',dateKey:dk,pnl:parseFloat(r[7])||0,aum:parseFloat(r[14])||0});
+  }
+  console.log(`[BGCB] ${rows.length} rows (dedup), ${new Set(rows.map(r=>r.dateKey)).size} dates`);
+  return rows;
+}
+
+// ═══════════════════
+//  DATE PICKER
+// ═══════════════════
+function buildDatePicker(){
+  const months={};
+  ALL_DATES.forEach(dk=>{const mk=dk.slice(0,7);if(!months[mk])months[mk]=[];months[mk].push(dk);});
+  const sorted=Object.keys(months).sort();
+  const container=$('dpMonths');
+  container.innerHTML='';
+  sorted.forEach(mk=>{
+    const div=document.createElement('div');div.className='dp-month';
+    const label=document.createElement('div');label.className='dp-mlabel';label.textContent=fMlabel(mk);
+    label.onclick=()=>toggleMonth(mk);
+    div.appendChild(label);
+    const days=document.createElement('div');days.className='dp-days';
+    months[mk].forEach(dk=>{
+      const btn=document.createElement('div');
+      btn.className='dp-day'+(SEL.has(dk)?' on':'');
+      btn.dataset.dk=dk;
+      btn.innerHTML=`${fDshort(dk)}<span class="dw">${fDow(dk)}</span>`;
+      btn.onclick=()=>{
+        if(SEL.has(dk))SEL.delete(dk);else SEL.add(dk);
+        btn.classList.toggle('on');
+        render();
+      };
+      days.appendChild(btn);
+    });
+    div.appendChild(days);
+    container.appendChild(div);
+  });
+}
+
+function toggleMonth(mk){
+  const dks=ALL_DATES.filter(dk=>dk.slice(0,7)===mk);
+  const allOn=dks.every(dk=>SEL.has(dk));
+  dks.forEach(dk=>{if(allOn)SEL.delete(dk);else SEL.add(dk);});
+  syncCheckboxes();render();
+}
+
+function shortcut(mode){
+  SEL.clear();
+  if(mode==='none'){/* empty */}
+  else if(mode==='all'){ALL_DATES.forEach(dk=>SEL.add(dk));}
+  else if(mode==='last'){SEL.add(ALL_DATES[ALL_DATES.length-1]);}
+  else if(mode==='ytd'){
+    const lastDk=ALL_DATES[ALL_DATES.length-1];
+    const yr=lastDk.slice(0,4);
+    ALL_DATES.filter(dk=>dk.slice(0,4)===yr&&dk<=lastDk).forEach(dk=>SEL.add(dk));
+  } else if(mode==='mtd'){
+    const lastDk=ALL_DATES[ALL_DATES.length-1];
+    const mk=lastDk.slice(0,7);
+    ALL_DATES.filter(dk=>dk.slice(0,7)===mk&&dk<=lastDk).forEach(dk=>SEL.add(dk));
+  } else if(mode==='wtd'){
+    const lastDk=ALL_DATES[ALL_DATES.length-1];
+    const d=new Date(lastDk+'T00:00:00Z');
+    const day=d.getUTCDay();const diff=day===0?6:day-1;
+    const mon=new Date(d.getTime()-diff*864e5);const monDk=mkDK(mon);
+    ALL_DATES.filter(dk=>dk>=monDk&&dk<=lastDk).forEach(dk=>SEL.add(dk));
+  }
+  syncCheckboxes();render();
+  // highlight shortcut button
+  document.querySelectorAll('.dp-btn').forEach(b=>b.classList.remove('on'));
+  const idx=['none','last','wtd','mtd','ytd','all'].indexOf(mode);
+  if(idx>=0)document.querySelectorAll('.dp-btn')[idx]?.classList.add('on');
+}
+
+function syncCheckboxes(){
+  document.querySelectorAll('.dp-day').forEach(el=>{el.classList.toggle('on',SEL.has(el.dataset.dk));});
+}
+
+// ═══════════════════
+//  BUILD
+// ═══════════════════
+function build(){
+  const selDates=[...SEL].sort();
+  const cur=ROWS.filter(r=>SEL.has(r.dateKey));
+  const lastDk=selDates.length?selDates[selDates.length-1]:ALL_DATES[ALL_DATES.length-1];
+  const aum=ROWS.find(r=>r.dateKey===lastDk&&r.aum>0)?.aum||1;
+  const totalPnl=cur.reduce((s,r)=>s+r.pnl,0);
+  const totalBps=(totalPnl/aum)*1e4;
+
+  // Strategies
+  const m={};cur.forEach(r=>{if(!m[r.strategy])m[r.strategy]=0;m[r.strategy]+=r.pnl;});
+  const byST=Object.entries(m).map(([n,p])=>({name:n,pnl:p,bps:(p/aum)*1e4,col:stCol(n)})).sort((a,b)=>b.bps-a.bps);
+
+  // Portfolios
+  let pfRows=SS==='__ALL__'?cur:cur.filter(r=>r.strategy===SS);
+  const pfPnl=pfRows.reduce((s,r)=>s+r.pnl,0);
+  const m2={};pfRows.forEach(r=>{const k=r.strategy+'|||'+r.book;if(!m2[k])m2[k]={pnl:0,strat:r.strategy};m2[k].pnl+=r.pnl;});
+  const books=Object.entries(m2).map(([k,v])=>{const[st,bk]=k.split('|||');return{strategy:st,book:bk,pnl:v.pnl,bps:(v.pnl/aum)*1e4};}).sort((a,b)=>b.pnl-a.pnl);
+
+  const strats=[...new Set(cur.map(r=>r.strategy))].sort();
+  return{totalPnl,totalBps,aum,count:cur.length,days:selDates.length,byST,books,pfPnl,pfBps:(pfPnl/aum)*1e4,strats};
+}
+
+// ═══════════════════
+//  RENDER
+// ═══════════════════
+Chart.defaults.color='#7a839a';Chart.defaults.borderColor='#1e2738';
+Chart.defaults.font.family="'DM Mono',monospace";Chart.defaults.font.size=10;
+Chart.defaults.plugins.legend.display=false;
+Chart.defaults.plugins.tooltip.backgroundColor='#0c1017';Chart.defaults.plugins.tooltip.borderColor='#1e2738';
+Chart.defaults.plugins.tooltip.borderWidth=1;Chart.defaults.plugins.tooltip.padding=10;Chart.defaults.plugins.tooltip.cornerRadius=6;
+
+function render(){
+  const a=build();
+
+  const k=$('kPnl');k.textContent=fB(a.totalBps);k.className='kpi-val '+(a.totalBps>=0?'pos':'neg');
+  $('kDays').textContent=a.days+' jour'+(a.days>1?'s':'')+' sélectionné'+(a.days>1?'s':'')+' | '+fE(a.totalPnl);
+  $('kAum').textContent=(a.aum/1e6).toFixed(1)+'M €';
+  $('kPos').textContent=a.count.toLocaleString('fr-FR')+' lignes';
+
+  // Strategy chart
+  const stEl=$('cST');stEl.parentElement.style.height=Math.max(250,a.byST.length*28)+'px';
+  dC('cST');
+  CH.cST=new Chart(stEl,{type:'bar',
+    data:{labels:a.byST.map(d=>d.name),datasets:[{data:a.byST.map(d=>+d.bps.toFixed(2)),backgroundColor:a.byST.map(d=>d.col),borderRadius:3}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,scales:{x:{grid:{color:'#161d2a'}},y:{grid:{display:false},ticks:{font:{size:9}}}},
+      plugins:{tooltip:{callbacks:{label:c=>fB(c.parsed.x)+' | '+fE(a.byST[c.dataIndex].pnl)}}}}});
+
+  let sh=`<table class="t"><thead><tr><th>Stratégie</th><th class="r">BPS</th><th class="r">PnL (EUR)</th><th class="r">%</th></tr></thead><tbody>`;
+  a.byST.forEach(d=>{const p=a.totalPnl?((d.pnl/a.totalPnl)*100).toFixed(1)+'%':'—';
+    sh+=`<tr><td><span class="dot" style="background:${d.col}"></span>${d.name}</td><td class="r ${d.bps>=0?'pos':'neg'}">${fB(d.bps)}</td><td class="r ${d.pnl>=0?'pos':'neg'}">${fE(d.pnl)}</td><td class="r">${p}</td></tr>`;});
+  sh+=`<tr class="ttr"><td>Total</td><td class="r ${a.totalBps>=0?'pos':'neg'}">${fB(a.totalBps)}</td><td class="r ${a.totalPnl>=0?'pos':'neg'}">${fE(a.totalPnl)}</td><td class="r">100%</td></tr></tbody></table>`;
+  $('tST').innerHTML=sh;
+
+  // Strategy dropdown
+  const sel=$('sDrill');
+  sel.innerHTML='<option value="__ALL__">— Toutes —</option>'+a.strats.map(s=>`<option value="${s}"${s===SS?' selected':''}>${s}</option>`).join('');
+  if(SS!=='__ALL__'&&!a.strats.includes(SS))SS='__ALL__';
+  sel.value=SS;
+
+  // Portfolio chart
+  const bk=a.books.length>40?[...a.books.slice(0,20),...a.books.slice(-20)]:a.books;
+  const pfEl=$('cPF');pfEl.parentElement.style.height=Math.max(300,bk.length*20)+'px';
+  dC('cPF');
+  CH.cPF=new Chart(pfEl,{type:'bar',
+    data:{labels:bk.map(b=>(b.book||'—').length>35?(b.book||'—').slice(0,33)+'…':(b.book||'—')),
+      datasets:[{data:bk.map(b=>+b.bps.toFixed(2)),backgroundColor:bk.map(b=>b.pnl>=0?'rgba(34,197,94,.55)':'rgba(239,68,68,.55)'),borderRadius:2}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,scales:{x:{grid:{color:'#161d2a'}},y:{grid:{display:false},ticks:{font:{size:7}}}},
+      plugins:{tooltip:{callbacks:{label:c=>{const b=bk[c.dataIndex];return`${b.strategy} — ${fB(b.bps)} | ${fE(b.pnl)}`;}}}}}}); 
+
+  const ref=(SS==='__ALL__')?a.totalPnl:a.pfPnl;
+  let h=`<table class="t"><thead><tr><th>Portfolio</th><th>Stratégie</th><th class="r">BPS</th><th class="r">PnL (EUR)</th><th class="r">%</th></tr></thead><tbody>`;
+  a.books.forEach(b=>{const p=ref?((b.pnl/ref)*100).toFixed(1)+'%':'—';
+    h+=`<tr><td>${b.book||'—'}</td><td style="font-size:.7rem;color:var(--t3)">${b.strategy}</td><td class="r ${b.bps>=0?'pos':'neg'}">${fB(b.bps)}</td><td class="r ${b.pnl>=0?'pos':'neg'}">${fE(b.pnl)}</td><td class="r">${p}</td></tr>`;});
+  const tp=a.books.reduce((s,b)=>s+b.pnl,0);const tb=a.aum?(tp/a.aum)*1e4:0;
+  h+=`<tr class="ttr"><td>Total${SS!=='__ALL__'?' — '+SS:''}</td><td></td><td class="r ${tb>=0?'pos':'neg'}">${fB(tb)}</td><td class="r ${tp>=0?'pos':'neg'}">${fE(tp)}</td><td class="r">100%</td></tr></tbody></table>`;
+  $('tPF').innerHTML=h;
+}
+
+// ═══════════════════
+//  EXPORT
+// ═══════════════════
+function doExport(){
+  const a=build();
+  const selDates=[...SEL].sort();
+  const range=selDates.length?`${fD(selDates[0])} → ${fD(selDates[selDates.length-1])}`:'—';
+  const wb=XLSX.utils.book_new();
+  const s1=[['BG Convertibles — PnL',range,a.days+' jours'],[],['PnL (bps)',+a.totalBps.toFixed(2)],['PnL (EUR)',a.totalPnl],['AuM',a.aum],[],
+    ['Stratégie','BPS','PnL (EUR)']];
+  a.byST.forEach(d=>s1.push([d.name,+d.bps.toFixed(2),d.pnl]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s1),'Summary');
+  const s2=[['Portfolio','Stratégie','BPS','PnL (EUR)']];
+  a.books.forEach(b=>s2.push([b.book,b.strategy,+b.bps.toFixed(2),b.pnl]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s2),'Portfolios');
+  XLSX.writeFile(wb,`BGCB_PnL_${selDates.length}d.xlsx`);
+}
+
+function doReset(){
+  ROWS=null;ALL_DATES=[];SEL.clear();SS='__ALL__';
+  Object.keys(CH).forEach(k=>dC(k));
+  $('app').classList.remove('on');$('landing').style.display='flex';$('fi').value='';
+}
+
+// ═══════════════════
+//  EVENTS
+// ═══════════════════
+function handleFile(file){
+  if(!file)return;$('lo').classList.add('on');
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const wb=XLSX.read(e.target.result,{type:'array'});
+      const rows=parse(wb);
+      if(!rows||!rows.length){$('lo').classList.remove('on');return;}
+      ROWS=rows;
+      ALL_DATES=[...new Set(rows.map(r=>r.dateKey))].sort();
+      // Default: MTD of latest month
+      const lastDk=ALL_DATES[ALL_DATES.length-1];
+      const mk=lastDk.slice(0,7);
+      ALL_DATES.filter(dk=>dk.slice(0,7)===mk&&dk<=lastDk).forEach(dk=>SEL.add(dk));
+      $('landing').style.display='none';$('app').classList.add('on');
+      buildDatePicker();render();
+    }catch(err){console.error(err);alert('Erreur: '+err.message);}
+    $('lo').classList.remove('on');
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+$('uz').addEventListener('click',()=>$('fi').click());
+$('fi').addEventListener('change',e=>handleFile(e.target.files[0]));
+const z=$('uz');
+z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('dg');});
+z.addEventListener('dragleave',()=>z.classList.remove('dg'));
+z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('dg');handleFile(e.dataTransfer.files[0]);});
+$('sDrill').addEventListener('change',e=>{SS=e.target.value;render();});
+
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+    btn.classList.add('on');$('p-'+btn.dataset.tab).classList.add('on');
+    setTimeout(()=>{Object.values(CH).forEach(c=>{if(c&&c.resize)c.resize();});},60);
+  });
+});
+</script>
+</body>
+</html>
